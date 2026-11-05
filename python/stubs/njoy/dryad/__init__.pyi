@@ -4212,6 +4212,23 @@ class TabulatedCrossSection:
             tolerance : float, default 0.001
                 the linearisation tolerance
         """
+    @typing.overload
+    def multigroup(self, weight: weight.ConstantWeightFunction, boundaries: list[float]) -> MultigroupCrossSection:
+        """
+        Return a multigroup cross section table
+        
+        Parameters
+        ----------
+            weight : ConstantWeightFunction, MeanWeightFunction
+                the weight function
+            boundaries : list of float
+                the group boundaries
+        """
+    @typing.overload
+    def multigroup(self, weight: weight.MeanWeightFunction, boundaries: list[float]) -> MultigroupCrossSection:
+        """
+        Return a multigroup cross section table
+        """
     @property
     def boundaries(self) -> list[int]:
         """

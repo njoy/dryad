@@ -5,6 +5,8 @@
 // local includes
 #include "dryad/definitions.hpp"
 #include "njoy/dryad/TabulatedCrossSection.hpp"
+#include "njoy/dryad/weight/ConstantWeightFunction.hpp"
+#include "njoy/dryad/weight/MeanWeightFunction.hpp"
 
 // namespace aliases
 namespace python = pybind11;
@@ -16,6 +18,8 @@ void wrapTabulatedCrossSection( python::module& module ) {
   // type aliases
   using Component = njoy::dryad::TabulatedCrossSection;
   using InterpolationType = njoy::dryad::InterpolationType;
+  using ConstantWeightFunction = njoy::dryad::weight::ConstantWeightFunction;
+  using MeanWeightFunction = njoy::dryad::weight::MeanWeightFunction;
 
   // wrap views created by this component
 
@@ -117,6 +121,34 @@ void wrapTabulatedCrossSection( python::module& module ) {
     "----------\n"
     "    energy : float\n"
     "        the energy value"
+  )
+  .def(
+
+    "multigroup",
+    [] ( const Component& self,
+         const ConstantWeightFunction& weight,
+         const std::vector< double >& boundaries ) -> decltype(auto)
+       { return self.multigroup( weight, boundaries ); },
+    python::arg( "weight" ),
+    python::arg( "boundaries" ),
+    "Return a multigroup cross section table\n\n"
+    "Parameters\n"
+    "----------\n"
+    "    weight : ConstantWeightFunction, MeanWeightFunction\n"
+    "        the weight function\n"
+    "    boundaries : list of float\n"
+    "        the group boundaries"
+  )
+  .def(
+
+    "multigroup",
+    [] ( const Component& self,
+         const MeanWeightFunction& weight,
+         const std::vector< double >& boundaries ) -> decltype(auto)
+       { return self.multigroup( weight, boundaries ); },
+    python::arg( "weight" ),
+    python::arg( "boundaries" ),
+    "Return a multigroup cross section table"
   );
 
   // add standard equality comparison definitions
