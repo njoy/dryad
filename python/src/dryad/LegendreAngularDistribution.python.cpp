@@ -55,6 +55,18 @@ void wrapLegendreAngularDistribution( python::module& module ) {
   )
   .def_property_readonly(
 
+    "lower_cosine_limit",
+    &Component::lowerCosineLimit,
+    "The lower cosine limit"
+  )
+  .def_property_readonly(
+
+    "upper_cosine_limit",
+    &Component::upperCosineLimit,
+    "The upper cosine limit"
+  )
+  .def_property_readonly(
+
     "pdf",
     python::overload_cast<>( &Component::pdf, python::const_ ),
     "The probability distribution function (pdf) of the distribution"
@@ -88,6 +100,17 @@ void wrapLegendreAngularDistribution( python::module& module ) {
     "average_cosine",
     &Component::averageCosine,
     "The average cosine defined by the distribution"
+  )
+  .def(
+
+    "legendre_moment",
+    &Component::legendreMoment,
+    python::arg( "order" ),
+    "Return a Legendre moment of the distribution\n\n"
+    "Parameters\n"
+    "----------\n"
+    "    order : int\n"
+    "        the order of the Legendre moment to calculate"
   )
   .def(
 

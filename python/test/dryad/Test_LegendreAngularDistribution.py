@@ -20,6 +20,8 @@ class Test_LegendreAngularDistribution( unittest.TestCase ) :
             # verify content
             self.assertAlmostEqual( 1.0 / normalisation, chunk.coefficients[0] )
             self.assertAlmostEqual( 0.5 / normalisation, chunk.coefficients[1] )
+            self.assertAlmostEqual( -1., chunk.lower_cosine_limit )
+            self.assertAlmostEqual(  1., chunk.upper_cosine_limit )
 
             pdf = chunk.pdf
             self.assertAlmostEqual( -1., pdf.lower_cosine_limit )
@@ -47,6 +49,11 @@ class Test_LegendreAngularDistribution( unittest.TestCase ) :
 
             # verify average cosine - always the mean value even for unnormalised distributions
             self.assertAlmostEqual( 1. / 3. / 2., chunk.average_cosine )
+
+            # verify legendre moments
+            self.assertAlmostEqual( 2. / normalisation, chunk.legendre_moment( 0 ) )
+            self.assertAlmostEqual( 1. / 3. / normalisation, chunk.legendre_moment( 1 ) )
+            self.assertAlmostEqual( 0., chunk.legendre_moment( 2 ) )
 
             # verify linearisation
             linear = chunk.linearise()

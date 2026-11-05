@@ -87,8 +87,6 @@ namespace dryad {
 
     /* methods */
 
-    using LegendreSeries::coefficients;
-
     /**
      *  @brief Return the lower cosine limit
      */
@@ -99,11 +97,26 @@ namespace dryad {
      */
     static constexpr double upperCosineLimit() { return 1.0; }
 
-    using LegendreSeries::operator();
+    using LegendreSeries::coefficients;
     using LegendreSeries::order;
+    using LegendreSeries::operator();
+    using LegendreSeries::lowerLimit;
+    using LegendreSeries::upperLimit;
 
     using LegendreSeries::integral;
     using LegendreSeries::mean;
+
+    /**
+     *  @brief Return a Legendre moment of the distribution
+     *
+     *  @param[in] order   the order of the Legendre moment to calculate
+     */
+    double legendreMoment( std::size_t order ) const {
+
+      return this->order() < order
+             ? 0.
+             : 2. * this->coefficients()[order] / ( 2. * order + 1. ) ;
+    }
 
     /**
      *  @brief Normalise the distribution function
