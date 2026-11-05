@@ -17,6 +17,9 @@ namespace dryad {
   void wrapReferenceFrame( python::module& );
   void wrapUniformDistributionType( python::module& );
 
+  // declarations - weight functions
+  void wrapWeight( python::module& );
+
   // declarations - identifiers
   void wrapID( python::module& );
 
