@@ -75,8 +75,9 @@ void wrapConstantWeightFunction( python::module& module ) {
 
     "integral",
     [] ( const Component& self, double a, double b ) -> decltype(auto)
-       { return self( x ); },
-    python::arg( "x" ),
+       { return self.integral( a, b ); },
+    python::arg( "a" ),
+    python::arg( "b" ),
     "Calculate the integral of the weight function over a panel\n\n"
     "Parameters\n"
     "----------\n"

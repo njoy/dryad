@@ -15,7 +15,7 @@ namespace weight {
   void wrapMeanWeightFunction( python::module& );
 }
 
-void wrapID( python::module& module ) {
+void wrapWeight( python::module& module ) {
 
   // create the submodule
   python::module submodule = module.def_submodule(

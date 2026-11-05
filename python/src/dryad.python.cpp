@@ -110,6 +110,9 @@ void wrapDryad( python::module& module ) {
   dryad::wrapReferenceFrame( submodule );
   dryad::wrapUniformDistributionType( submodule );
 
+  // wrap components - weight functions
+  dryad::wrapWeight( submodule );
+
   // wrap components - identifiers
   dryad::wrapID( submodule );
 
