@@ -776,6 +776,19 @@ class ScatteringKernel:
                 the atomic mass ratio of the target to the projectile    tolerance : float, default 0.001
                 the linearisation tolerance
         """
+    def angular_distribution_from_cosine(self, incident: float, ratio: float, tolerance: float = 0.001) -> ...:
+        """
+        Return the incoherent inelastic scattering angular distribution for a
+        given incident and outgoing energy
+        
+        Parameters
+        ----------
+            incident : float
+                the incident energy value
+            ratio : float
+                the atomic mass ratio of the target to the projectile    tolerance : float, default 0.001
+                the linearisation tolerance
+        """
     def cross_section(self, lower: float, upper: float, xs: float, ratio: float, tolerance: float = 0.001) -> ...:
         """
         Return the incoherent inelastic scattering cross section
@@ -807,6 +820,21 @@ class ScatteringKernel:
                 the atomic mass ratio of the target to the projectile    tolerance : float, default 0.001
                 the linearisation tolerance
         """
+    def cross_section_value_from_cosine(self, incident: float, xs: float, ratio: float, tolerance: float = 0.001) -> float:
+        """
+        Return the incoherent inelastic scattering cross section for a
+        given incident energy
+        
+        Parameters
+        ----------
+            incident : float
+                the incident energy value
+            xs : float
+                the bound cross section value
+            ratio : float
+                the atomic mass ratio of the target to the projectile    tolerance : float, default 0.001
+                the linearisation tolerance
+        """
     def curate(self) -> None:
         """
         Curate the scattering kernel
@@ -820,6 +848,21 @@ class ScatteringKernel:
         ----------
             incident : float
                 the incident energy value
+            ratio : float
+                the atomic mass ratio of the target to the projectile    tolerance : float, default 0.001
+                the linearisation tolerance
+        """
+    def energy_distribution_from_cosine(self, incident: float, cosine: float, ratio: float, tolerance: float = 0.001) -> ...:
+        """
+        Return the incoherent inelastic scattering energy distribution for a
+        given incident energy
+        
+        Parameters
+        ----------
+            incident : float
+                the incident energy value
+            cosine : float
+                the cosine value
             ratio : float
                 the atomic mass ratio of the target to the projectile    tolerance : float, default 0.001
                 the linearisation tolerance
