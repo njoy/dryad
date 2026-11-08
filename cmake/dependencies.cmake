@@ -29,7 +29,7 @@ shacl_FetchContent_Declare( ACEtk
 
 shacl_FetchContent_Declare( ENDFtk
     GIT_REPOSITORY  ../../njoy/ENDFtk
-    GIT_TAG         98436fe53673647d5c43e2c3080fcdc0e43e8871  # develop - NOT A RELEASED VERSION - CHANGE ME!
+    GIT_TAG         5287d0e29c745fe8cd9bd5fcd2a1d29be3b34a25  # develop - NOT A RELEASED VERSION - CHANGE ME!
     )
 
 shacl_FetchContent_Declare( NDItk
