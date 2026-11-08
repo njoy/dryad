@@ -11,16 +11,14 @@
 #include "njoy/format/endf/read/createProductIdentifier.hpp"
 #include "njoy/format/endf/read/createReferenceFrame.hpp"
 #include "njoy/format/endf/read/createMultiplicity.hpp"
-#include "njoy/format/endf/read/createLegendreAngularDistributions.hpp"
 #include "njoy/format/endf/read/createTabulatedAngularDistributions.hpp"
-#include "njoy/format/endf/read/createMixedAngularDistributions.hpp"
 #include "njoy/format/endf/read/createTabulatedEnergyDistributions.hpp"
 #include "njoy/format/endf/read/createTabulatedAverageEnergy.hpp"
 #include "njoy/format/endf/read/createTabulatedFormFactor.hpp"
 #include "njoy/format/endf/read/createTabulatedScatteringFunction.hpp"
+#include "njoy/format/endf/read/createAngularDistributions.hpp"
 #include "ENDFtk/Material.hpp"
 #include "ENDFtk/tree/Material.hpp"
-#include "tools/overload.hpp"
 
 namespace njoy {
 namespace format {
@@ -45,31 +43,6 @@ namespace read {
                          bool normalise,
                          bool curate ) {
 
-    using Isotropic = ENDFtk::section::Type< 4 >::Isotropic;
-    using LegendreDistributions = ENDFtk::section::Type< 4 >::LegendreDistributions;
-    using TabulatedDistributions = ENDFtk::section::Type< 4 >::TabulatedDistributions;
-    using MixedDistributions = ENDFtk::section::Type< 4 >::MixedDistributions;
-
-    auto createDistributions = tools::overload{
-
-      [&] ( const Isotropic& ) -> dryad::TwoBodyDistributionData::AngularDistributions {
-
-        return dryad::IsotropicAngularDistributions();
-      },
-      [&] ( const LegendreDistributions& distributions ) -> dryad::TwoBodyDistributionData::AngularDistributions {
-
-        return createLegendreAngularDistributions( distributions, normalise, curate );
-      },
-      [&] ( const TabulatedDistributions& distributions ) -> dryad::TwoBodyDistributionData::AngularDistributions {
-
-        return createTabulatedAngularDistributions( distributions, normalise, curate );
-      },
-      [&] ( const MixedDistributions& distributions ) -> dryad::TwoBodyDistributionData::AngularDistributions {
-
-        return createMixedAngularDistributions( distributions, normalise, curate );
-      }
-    };
-
     // should only be used for neutrons
     if ( reaction.particles()->size() > 1 ) {
 
@@ -90,9 +63,28 @@ namespace read {
 
     auto distribution = dryad::TwoBodyDistributionData(
                           frame,
-                          std::visit( createDistributions, section.distributions() ) );
+                          createAngularDistributions( section, normalise, curate ) );
     return dryad::ReactionProduct( std::move( id ), std::move( multiplicity ), std::move( distribution ) );
   }
+
+//  /**
+//   *  @brief Create a ReactionProduct from a parsed ENDF MF4 and MF5 section
+//   *
+//   *  @param[in] reaction    the reaction identifier
+//   *  @param[in] section     the MF4 section
+//   *  @param[in] normalise   the flag to indicate whether or not the distributions
+//   *                         need to be normalised
+//   *  @param[in] curate      the flag to indicate whether or not tabulated data
+//   *                         need to be curated
+//   */
+//  inline dryad::ReactionProduct
+//  createReactionProduct( const dryad::id::ReactionID& reaction,
+//                         const ENDFtk::section::Type< 4 >& section4,
+//                         const ENDFtk::section::Type< 5 >& section5,
+//                         bool normalise,
+//                         bool curate ) {
+//
+//  }
 
   /**
    *  @brief Create a ReactionProduct from a parsed ENDF MF6 reaction product
