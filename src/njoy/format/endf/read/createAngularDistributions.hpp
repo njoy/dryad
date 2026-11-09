@@ -10,6 +10,7 @@
 #include "njoy/format/endf/read/createTabulatedAngularDistributions.hpp"
 #include "njoy/format/endf/read/createMixedAngularDistributions.hpp"
 #include "njoy/format/endf/read/createTabulatedEnergyDistributions.hpp"
+#include "tools/overload.hpp"
 #include "ENDFtk/section/4.hpp"
 
 namespace njoy {
