@@ -13,6 +13,8 @@ using Catch::Matchers::WithinRel;
 using namespace njoy::dryad;
 using namespace njoy::format;
 
+void verifyNeutronElasticProduct( const ReactionProduct& );
+void verifyNeutronMF4MF5Product( const ReactionProduct&, bool );
 void verifyElectronlargeAngleElasticElectronProduct( const ReactionProduct&, bool );
 void verifyElectronBremsstrahlungPhotonProduct( const ReactionProduct&, bool );
 void verifyElectronBremsstrahlungElectronProduct( const ReactionProduct& );
@@ -20,6 +22,36 @@ void verifyPhotonCoherentProduct( const ReactionProduct& );
 void verifyPhotonIncoherentProduct( const ReactionProduct& );
 
 SCENARIO( "createReactionProduct" ) {
+
+  GIVEN( "ENDF reaction products - neutrons interactions" ) {
+
+    using Tape = njoy::ENDFtk::tree::Tape;
+    auto tape = njoy::ENDFtk::tree::fromFile< Tape >( "n-003_Li_007.endf" );
+    auto material = tape.materials().front();
+
+    WHEN( "a single ENDF reaction product is given" ) {
+
+      THEN( "a ReactionProduct can be created" ) {
+
+        auto elastic = tape.materials().front().section( 4, 2 ).parse< 4 >();
+        auto mf4_n2n = tape.materials().front().section( 4, 16 ).parse< 4 >();
+        auto mf5_n2n = tape.materials().front().section( 5, 16 ).parse< 5 >();
+
+        id::ReactionID elastic_id( "n,Li7->n(0)" );
+        id::ReactionID n2n_id( "n,Li->2n(t)" );
+
+        ReactionProduct elastic1 = endf::read::createReactionProduct( elastic_id, elastic, false, true );
+        ReactionProduct elastic2 = endf::read::createReactionProduct( elastic_id, elastic, true, true );
+        verifyNeutronElasticProduct( elastic1 );
+        verifyNeutronElasticProduct( elastic2 );
+
+        ReactionProduct n2n1 = endf::read::createReactionProduct( n2n_id, mf4_n2n, mf5_n2n, false, true );
+        ReactionProduct n2n2 = endf::read::createReactionProduct( n2n_id, mf4_n2n, mf5_n2n, true, true );
+        verifyNeutronMF4MF5Product( n2n1, false );
+        verifyNeutronMF4MF5Product( n2n2, true );
+      } // THEN
+    } // WHEN
+  } // GIVEN
 
   GIVEN( "ENDF reaction products - electro-atomic interactions" ) {
 
@@ -29,7 +61,7 @@ SCENARIO( "createReactionProduct" ) {
 
     WHEN( "a single ENDF reaction product is given" ) {
 
-      THEN( "a Reaction can be created" ) {
+      THEN( "a ReactionProduct can be created" ) {
 
         auto elastic = tape.materials().front().section( 26, 525 ).parse< 26 >();
         auto bremsstrahlung = tape.materials().front().section( 26, 527 ).parse< 26 >();
@@ -66,7 +98,7 @@ SCENARIO( "createReactionProduct" ) {
 
     WHEN( "a single ENDF reaction product is given" ) {
 
-      THEN( "a Reaction can be created" ) {
+      THEN( "a ReactionProduct can be created" ) {
 
         auto coherent = tape.materials().front().section( 27, 502 ).parse< 27 >();
         auto real = std::make_optional( tape.materials().front().section( 27, 506 ).parse< 27 >() );
@@ -81,13 +113,316 @@ SCENARIO( "createReactionProduct" ) {
         verifyPhotonCoherentProduct( coherent_product2 );
 
         ReactionProduct incoherent_product1 = endf::read::createReactionProduct( reaction, incoherent, 504, false, true );
-        ReactionProduct incoherent_product2 = endf::read::createReactionProduct( reaction, incoherent, 504, false, true );
+        ReactionProduct incoherent_product2 = endf::read::createReactionProduct( reaction, incoherent, 504, true, true );
         verifyPhotonIncoherentProduct( incoherent_product1 );
         verifyPhotonIncoherentProduct( incoherent_product2 );
       } // THEN
     } // WHEN
   } // GIVEN
 } // SCENARIO
+
+void verifyNeutronElasticProduct( const ReactionProduct& chunk ) {
+
+  CHECK( id::ParticleID( "n" ) == chunk.productIdentifier() );
+  CHECK( std::nullopt == chunk.parentIdentifier() );
+  CHECK( 0 == chunk.chainIndex() );
+  CHECK( false == chunk.hasAverageCosine() );
+  CHECK( false == chunk.hasAverageEnergy() );
+  CHECK( true == chunk.hasDistributionData() );
+
+  CHECK( true == std::holds_alternative< int >( chunk.multiplicity() ) );
+  auto multiplicity = std::get< int >( chunk.multiplicity() );
+  CHECK( 1 == multiplicity );
+
+  CHECK( std::nullopt == chunk.averageCosine() );
+  CHECK( std::nullopt == chunk.averageEnergy() );
+
+  CHECK( std::nullopt != chunk.distributionData() );
+  CHECK( true == std::holds_alternative< TwoBodyDistributionData >( chunk.distributionData().value() ) );
+  auto data = std::get< TwoBodyDistributionData >( chunk.distributionData().value() );
+  CHECK( DistributionDataType::TwoBody == data.type() );
+  CHECK( ReferenceFrame::CentreOfMass == data.frame() );
+  CHECK( true == std::holds_alternative< LegendreAngularDistributions >( data.angle() ) );
+  auto angle = std::get< LegendreAngularDistributions >( data.angle() );
+
+  // MF4 sections assume that the first coefficient is 0.5 so it is always normalised
+
+  CHECK( 75 == angle.numberPoints() );
+  CHECK( 1 == angle.numberRegions() );
+  CHECK( 75 == angle.grid().size() );
+  CHECK( 75 == angle.distributions().size() );
+  CHECK( 1 == angle.boundaries().size() );
+  CHECK( 1 == angle.interpolants().size() );
+  CHECK_THAT( 1e-5  , WithinRel( angle.grid()[0] ) );
+  CHECK_THAT( 1e+4  , WithinRel( angle.grid()[1] ) );
+  CHECK_THAT( 1.9e+7, WithinRel( angle.grid()[73] ) );
+  CHECK_THAT( 2e+7  , WithinRel( angle.grid()[74] ) );
+  CHECK(  1 == angle.distributions()[0].pdf().coefficients().size() );
+  CHECK(  1 == angle.distributions()[1].pdf().coefficients().size() );
+  CHECK( 19 == angle.distributions()[73].pdf().coefficients().size() );
+  CHECK( 19 == angle.distributions()[74].pdf().coefficients().size() );
+  CHECK_THAT( 0.5          , WithinRel( angle.distributions()[0].pdf().coefficients()[0] ) );
+  CHECK_THAT( 0.5          , WithinRel( angle.distributions()[1].pdf().coefficients()[0] ) );
+  CHECK_THAT( 0.5          , WithinRel( angle.distributions()[73].pdf().coefficients()[0] ) );
+  CHECK_THAT( 1.188585     , WithinRel( angle.distributions()[73].pdf().coefficients()[1] ) );
+  CHECK_THAT( 1.38635      , WithinRel( angle.distributions()[73].pdf().coefficients()[2] ) );
+  CHECK_THAT( 1.829625e-7  , WithinRel( angle.distributions()[73].pdf().coefficients()[17] ) );
+  CHECK_THAT( 3.59381e-8   , WithinRel( angle.distributions()[73].pdf().coefficients()[18] ) );
+  CHECK_THAT( 0.5          , WithinRel( angle.distributions()[74].pdf().coefficients()[0] ) );
+  CHECK_THAT( 1.202805     , WithinRel( angle.distributions()[74].pdf().coefficients()[1] ) );
+  CHECK_THAT( 1.4188       , WithinRel( angle.distributions()[74].pdf().coefficients()[2] ) );
+  CHECK_THAT( 3.224725e-7  , WithinRel( angle.distributions()[74].pdf().coefficients()[17] ) );
+  CHECK_THAT( 6.63336e-8   , WithinRel( angle.distributions()[74].pdf().coefficients()[18] ) );
+  CHECK(  2 == angle.distributions()[0].cdf().coefficients().size() );
+  CHECK(  2 == angle.distributions()[1].cdf().coefficients().size() );
+  CHECK( 20 == angle.distributions()[73].cdf().coefficients().size() );
+  CHECK( 20 == angle.distributions()[74].cdf().coefficients().size() );
+  CHECK_THAT( 0.5          , WithinRel( angle.distributions()[0].cdf().coefficients()[0] ) );
+  CHECK_THAT( 0.5          , WithinRel( angle.distributions()[0].cdf().coefficients()[1] ) );
+  CHECK_THAT( 0.5          , WithinRel( angle.distributions()[1].cdf().coefficients()[0] ) );
+  CHECK_THAT( 0.5          , WithinRel( angle.distributions()[1].cdf().coefficients()[1] ) );
+  CHECK_THAT( 0.103805     , WithinRel( angle.distributions()[73].cdf().coefficients()[0] ) );
+  CHECK_THAT( 0.22273      , WithinRel( angle.distributions()[73].cdf().coefficients()[1] ) );
+  CHECK_THAT( 0.224595     , WithinRel( angle.distributions()[73].cdf().coefficients()[2] ) );
+  CHECK_THAT( 5.2275e-9    , WithinRel( angle.distributions()[73].cdf().coefficients()[18] ) );
+  CHECK_THAT( 9.713e-10    , WithinRel( angle.distributions()[73].cdf().coefficients()[19] ) );
+  CHECK_THAT( 0.099065     , WithinRel( angle.distributions()[74].cdf().coefficients()[0] ) );
+  CHECK_THAT( 0.21624      , WithinRel( angle.distributions()[74].cdf().coefficients()[1] ) );
+  CHECK_THAT( 0.22269      , WithinRel( angle.distributions()[74].cdf().coefficients()[2] ) );
+  CHECK_THAT( 9.2135e-9    , WithinRel( angle.distributions()[74].cdf().coefficients()[18] ) );
+  CHECK_THAT( 1.7928e-9    , WithinRel( angle.distributions()[74].cdf().coefficients()[19] ) );
+  CHECK( 74 == angle.boundaries()[0] );
+  CHECK( InterpolationType::LinearLinear == angle.interpolants()[0] );
+}
+
+void verifyNeutronMF4MF5Product( const ReactionProduct& chunk, bool normalise ) {
+
+  CHECK( id::ParticleID( "n" ) == chunk.productIdentifier() );
+  CHECK( std::nullopt == chunk.parentIdentifier() );
+  CHECK( 0 == chunk.chainIndex() );
+  CHECK( false == chunk.hasAverageCosine() );
+  CHECK( false == chunk.hasAverageEnergy() );
+  CHECK( true == chunk.hasDistributionData() );
+
+  CHECK( true == std::holds_alternative< int >( chunk.multiplicity() ) );
+  auto multiplicity = std::get< int >( chunk.multiplicity() );
+  CHECK( 2 == multiplicity );
+
+  CHECK( std::nullopt == chunk.averageCosine() );
+  CHECK( std::nullopt == chunk.averageEnergy() );
+
+  CHECK( std::nullopt != chunk.distributionData() );
+  CHECK( true == std::holds_alternative< UncorrelatedDistributionData >( chunk.distributionData().value() ) );
+  auto data = std::get< UncorrelatedDistributionData >( chunk.distributionData().value() );
+  CHECK( DistributionDataType::Uncorrelated == data.type() );
+  CHECK( ReferenceFrame::Laboratory == data.frame() );
+
+  CHECK( true == std::holds_alternative< TabulatedAngularDistributions >( data.angle() ) );
+  auto angle = std::get< TabulatedAngularDistributions >( data.angle() );
+
+  // the numbers in the tests given below are the values as found in the test
+  // file so they need to be normalised. the following values are the scaling
+  // factors that need to be applied (calculated by integrating the distributions
+  // in excel).
+  double normalisation00 = 1.;
+  double normalisation01 = normalise ? .9999958 : 1.;
+  double normalisation08 = normalise ? 1.000002 : 1.;
+  double normalisation09 = normalise ? .999998 : 1.;
+
+  CHECK( 10 == angle.numberPoints() );
+  CHECK( 1 == angle.numberRegions() );
+  CHECK( 10 == angle.grid().size() );
+  CHECK( 10 == angle.distributions().size() );
+  CHECK( 1 == angle.boundaries().size() );
+  CHECK( 1 == angle.interpolants().size() );
+  CHECK_THAT( 8.292880e+6, WithinRel( angle.grid()[0] ) );
+  CHECK_THAT( 8.500000e+6, WithinRel( angle.grid()[1] ) );
+  CHECK_THAT( 1.800000e+7, WithinRel( angle.grid()[8] ) );
+  CHECK_THAT( 2.000000e+7, WithinRel( angle.grid()[9] ) );
+  CHECK( 11 == angle.distributions()[0].pdf().cosines().size() );
+  CHECK( 11 == angle.distributions()[0].pdf().values().size() );
+  CHECK( 11 == angle.distributions()[1].pdf().cosines().size() );
+  CHECK( 11 == angle.distributions()[1].pdf().values().size() );
+  CHECK( 11 == angle.distributions()[8].pdf().cosines().size() );
+  CHECK( 11 == angle.distributions()[8].pdf().values().size() );
+  CHECK( 11 == angle.distributions()[9].pdf().cosines().size() );
+  CHECK( 11 == angle.distributions()[9].pdf().values().size() );
+  CHECK_THAT( -1.                           , WithinRel( angle.distributions()[0].pdf().cosines()[0] ) );
+  CHECK_THAT( -0.8                          , WithinRel( angle.distributions()[0].pdf().cosines()[1] ) );
+  CHECK_THAT(  0.8                          , WithinRel( angle.distributions()[0].pdf().cosines()[9] ) );
+  CHECK_THAT(  1.                           , WithinRel( angle.distributions()[0].pdf().cosines()[10] ) );
+  CHECK_THAT(  0. / normalisation00         , WithinRel( angle.distributions()[0].pdf().values()[0] ) );
+  CHECK_THAT(  0. / normalisation00         , WithinRel( angle.distributions()[0].pdf().values()[1] ) );
+  CHECK_THAT(  0. / normalisation00         , WithinRel( angle.distributions()[0].pdf().values()[9] ) );
+  CHECK_THAT(  10. / normalisation00        , WithinRel( angle.distributions()[0].pdf().values()[10] ) );
+  CHECK_THAT( -1.                           , WithinRel( angle.distributions()[1].pdf().cosines()[0] ) );
+  CHECK_THAT( -0.8                          , WithinRel( angle.distributions()[1].pdf().cosines()[1] ) );
+  CHECK_THAT(  0.8                          , WithinRel( angle.distributions()[1].pdf().cosines()[9] ) );
+  CHECK_THAT(  1.                           , WithinRel( angle.distributions()[1].pdf().cosines()[10] ) );
+  CHECK_THAT(  0. / normalisation01         , WithinRel( angle.distributions()[1].pdf().values()[0] ) );
+  CHECK_THAT(  0. / normalisation01         , WithinRel( angle.distributions()[1].pdf().values()[1] ) );
+  CHECK_THAT(  2.16660 / normalisation01    , WithinRel( angle.distributions()[1].pdf().values()[9] ) );
+  CHECK_THAT(  4.19050 / normalisation01    , WithinRel( angle.distributions()[1].pdf().values()[10] ) );
+  CHECK_THAT( -1.                           , WithinRel( angle.distributions()[8].pdf().cosines()[0] ) );
+  CHECK_THAT( -0.8                          , WithinRel( angle.distributions()[8].pdf().cosines()[1] ) );
+  CHECK_THAT(  0.8                          , WithinRel( angle.distributions()[8].pdf().cosines()[9] ) );
+  CHECK_THAT(  1.                           , WithinRel( angle.distributions()[8].pdf().cosines()[10] ) );
+  CHECK_THAT(  2.452200e-1 / normalisation08, WithinRel( angle.distributions()[8].pdf().values()[0] ) );
+  CHECK_THAT(  2.707000e-1 / normalisation08, WithinRel( angle.distributions()[8].pdf().values()[1] ) );
+  CHECK_THAT(  7.996600e-1 / normalisation08, WithinRel( angle.distributions()[8].pdf().values()[9] ) );
+  CHECK_THAT(  8.857000e-1 / normalisation08, WithinRel( angle.distributions()[8].pdf().values()[10] ) );
+  CHECK_THAT( -1.                           , WithinRel( angle.distributions()[9].pdf().cosines()[0] ) );
+  CHECK_THAT( -0.8                          , WithinRel( angle.distributions()[9].pdf().cosines()[1] ) );
+  CHECK_THAT(  0.8                          , WithinRel( angle.distributions()[9].pdf().cosines()[9] ) );
+  CHECK_THAT(  1.                           , WithinRel( angle.distributions()[9].pdf().cosines()[10] ) );
+  CHECK_THAT(  2.533600e-1 / normalisation09, WithinRel( angle.distributions()[9].pdf().values()[0] ) );
+  CHECK_THAT(  2.785700e-1 / normalisation09, WithinRel( angle.distributions()[9].pdf().values()[1] ) );
+  CHECK_THAT(  7.863000e-1 / normalisation09, WithinRel( angle.distributions()[9].pdf().values()[9] ) );
+  CHECK_THAT(  8.672000e-1 / normalisation09, WithinRel( angle.distributions()[9].pdf().values()[10] ) );
+  CHECK( 11 == angle.distributions()[0].cdf().cosines().size() );
+  CHECK( 11 == angle.distributions()[0].cdf().values().size() );
+  CHECK( 11 == angle.distributions()[1].cdf().cosines().size() );
+  CHECK( 11 == angle.distributions()[1].cdf().values().size() );
+  CHECK( 11 == angle.distributions()[8].cdf().cosines().size() );
+  CHECK( 11 == angle.distributions()[8].cdf().values().size() );
+  CHECK( 11 == angle.distributions()[9].cdf().cosines().size() );
+  CHECK( 11 == angle.distributions()[9].cdf().values().size() );
+  CHECK_THAT( -1.                           , WithinRel( angle.distributions()[0].cdf().cosines()[0] ) );
+  CHECK_THAT( -0.8                          , WithinRel( angle.distributions()[0].cdf().cosines()[1] ) );
+  CHECK_THAT(  0.8                          , WithinRel( angle.distributions()[0].cdf().cosines()[9] ) );
+  CHECK_THAT(  1.                           , WithinRel( angle.distributions()[0].cdf().cosines()[10] ) );
+  CHECK_THAT(  0. / normalisation00         , WithinRel( angle.distributions()[0].cdf().values()[0] ) );
+  CHECK_THAT(  0. / normalisation00         , WithinRel( angle.distributions()[0].cdf().values()[1] ) );
+  CHECK_THAT(  0. / normalisation00         , WithinRel( angle.distributions()[0].cdf().values()[9] ) );
+  CHECK_THAT(  1. / normalisation00         , WithinRel( angle.distributions()[0].cdf().values()[10] ) );
+  CHECK_THAT( -1.                           , WithinRel( angle.distributions()[1].cdf().cosines()[0] ) );
+  CHECK_THAT( -0.8                          , WithinRel( angle.distributions()[1].cdf().cosines()[1] ) );
+  CHECK_THAT(  0.8                          , WithinRel( angle.distributions()[1].cdf().cosines()[9] ) );
+  CHECK_THAT(  1.                           , WithinRel( angle.distributions()[1].cdf().cosines()[10] ) );
+  CHECK_THAT(  0. / normalisation01         , WithinRel( angle.distributions()[1].cdf().values()[0] ) );
+  CHECK_THAT(  0. / normalisation01         , WithinRel( angle.distributions()[1].cdf().values()[1] ) );
+  CHECK_THAT(  0.3642858 / normalisation01  , WithinRel( angle.distributions()[1].cdf().values()[9] ) );
+  CHECK_THAT(  0.9999958 / normalisation01  , WithinRel( angle.distributions()[1].cdf().values()[10] ) );
+  CHECK_THAT( -1.                           , WithinRel( angle.distributions()[8].cdf().cosines()[0] ) );
+  CHECK_THAT( -0.8                          , WithinRel( angle.distributions()[8].cdf().cosines()[1] ) );
+  CHECK_THAT(  0.8                          , WithinRel( angle.distributions()[8].cdf().cosines()[9] ) );
+  CHECK_THAT(  1.                           , WithinRel( angle.distributions()[8].cdf().cosines()[10] ) );
+  CHECK_THAT(  0.       / normalisation08   , WithinRel( angle.distributions()[8].cdf().values()[0] ) );
+  CHECK_THAT(  0.051592 / normalisation08   , WithinRel( angle.distributions()[8].cdf().values()[1] ) );
+  CHECK_THAT(  0.831466 / normalisation08   , WithinRel( angle.distributions()[8].cdf().values()[9] ) );
+  CHECK_THAT(  1.000002 / normalisation08   , WithinRel( angle.distributions()[8].cdf().values()[10] ) );
+  CHECK_THAT( -1.                           , WithinRel( angle.distributions()[9].cdf().cosines()[0] ) );
+  CHECK_THAT( -0.8                          , WithinRel( angle.distributions()[9].cdf().cosines()[1] ) );
+  CHECK_THAT(  0.8                          , WithinRel( angle.distributions()[9].cdf().cosines()[9] ) );
+  CHECK_THAT(  1.                           , WithinRel( angle.distributions()[9].cdf().cosines()[10] ) );
+  CHECK_THAT(  0.       / normalisation09   , WithinRel( angle.distributions()[9].cdf().values()[0] ) );
+  CHECK_THAT(  0.053193 / normalisation09   , WithinRel( angle.distributions()[9].cdf().values()[1] ) );
+  CHECK_THAT(  0.834648 / normalisation09   , WithinRel( angle.distributions()[9].cdf().values()[9] ) );
+  CHECK_THAT(  0.999998 / normalisation09   , WithinRel( angle.distributions()[9].cdf().values()[10] ) );
+  CHECK( 9 == angle.boundaries()[0] );
+  CHECK( InterpolationType::LinearLinear == angle.interpolants()[0] );
+
+  CHECK( true == std::holds_alternative< TabulatedEnergyDistributions >( data.energy() ) );
+  auto energy = std::get< TabulatedEnergyDistributions >( data.energy() );
+
+  // the numbers in the tests given below are the values as found in the test
+  // file so they need to be normalised. the following values are the scaling
+  // factors that need to be applied (calculated by integrating the distributions
+  // in excel).
+  normalisation00 = normalise ? 1.               : 1.;
+  normalisation01 = normalise ? 0.9999958        : 1.;
+  normalisation08 = normalise ? 0.99999764476875 : 1.;
+  normalisation09 = normalise ? 0.99999821122625 : 1.;
+
+  CHECK( 10 == energy.numberPoints() );
+  CHECK( 1 == energy.numberRegions() );
+  CHECK( 10 == energy.grid().size() );
+  CHECK( 10 == energy.distributions().size() );
+  CHECK( 1 == energy.boundaries().size() );
+  CHECK( 1 == energy.interpolants().size() );
+  CHECK_THAT( 8.29288e+6, WithinRel( energy.grid()[0] ) );
+  CHECK_THAT( 8.5e+6    , WithinRel( energy.grid()[1] ) );
+  CHECK_THAT( 1.8e+7    , WithinRel( energy.grid()[8] ) );
+  CHECK_THAT( 2e+7      , WithinRel( energy.grid()[9] ) );
+  CHECK(  3 == energy.distributions()[0].pdf().energies().size() );
+  CHECK(  3 == energy.distributions()[0].pdf().values().size() );
+  CHECK(  5 == energy.distributions()[1].pdf().energies().size() );
+  CHECK(  5 == energy.distributions()[1].pdf().values().size() );
+  CHECK( 55 == energy.distributions()[8].pdf().energies().size() );
+  CHECK( 55 == energy.distributions()[8].pdf().values().size() );
+  CHECK( 65 == energy.distributions()[9].pdf().energies().size() );
+  CHECK( 65 == energy.distributions()[9].pdf().values().size() );
+  CHECK_THAT( 0.        , WithinRel( energy.distributions()[0].pdf().energies()[0] ) );
+  CHECK_THAT( 2e+5      , WithinRel( energy.distributions()[0].pdf().energies()[1] ) );
+  CHECK_THAT( 4e+5      , WithinRel( energy.distributions()[0].pdf().energies()[2] ) );
+  CHECK_THAT( 0.         / normalisation00, WithinRel( energy.distributions()[0].pdf().values()[0] ) );
+  CHECK_THAT( 5e-6       / normalisation00, WithinRel( energy.distributions()[0].pdf().values()[1] ) );
+  CHECK_THAT( 0.         / normalisation00, WithinRel( energy.distributions()[0].pdf().values()[2] ) );
+  CHECK_THAT( 0.        , WithinRel( energy.distributions()[1].pdf().energies()[0] ) );
+  CHECK_THAT( 2e+5      , WithinRel( energy.distributions()[1].pdf().energies()[1] ) );
+  CHECK_THAT( 6e+5      , WithinRel( energy.distributions()[1].pdf().energies()[3] ) );
+  CHECK_THAT( 8e+5      , WithinRel( energy.distributions()[1].pdf().energies()[4] ) );
+  CHECK_THAT( 0.         / normalisation01, WithinRel( energy.distributions()[1].pdf().values()[0] ) );
+  CHECK_THAT( 3.3698e-6  / normalisation01, WithinRel( energy.distributions()[1].pdf().values()[1] ) );
+  CHECK_THAT( 8.8179e-8  / normalisation01, WithinRel( energy.distributions()[1].pdf().values()[3] ) );
+  CHECK_THAT( 0.         / normalisation01, WithinRel( energy.distributions()[1].pdf().values()[4] ) );
+  CHECK_THAT( 0.        , WithinRel( energy.distributions()[8].pdf().energies()[0] ) );
+  CHECK_THAT( 2e+5      , WithinRel( energy.distributions()[8].pdf().energies()[1] ) );
+  CHECK_THAT( 1.06e+7   , WithinRel( energy.distributions()[8].pdf().energies()[53] ) );
+  CHECK_THAT( 1.07495e+7, WithinRel( energy.distributions()[8].pdf().energies()[54] ) );
+  CHECK_THAT( 0.         / normalisation08, WithinRel( energy.distributions()[8].pdf().values()[0] ) );
+  CHECK_THAT( 5.522e-8   / normalisation08, WithinRel( energy.distributions()[8].pdf().values()[1] ) );
+  CHECK_THAT( 7.8425e-11 / normalisation08, WithinRel( energy.distributions()[8].pdf().values()[53] ) );
+  CHECK_THAT( 0.         / normalisation08, WithinRel( energy.distributions()[8].pdf().values()[54] ) );
+  CHECK_THAT( 0.        , WithinRel( energy.distributions()[9].pdf().energies()[0] ) );
+  CHECK_THAT( 2e+5      , WithinRel( energy.distributions()[9].pdf().energies()[1] ) );
+  CHECK_THAT( 1.26e+7   , WithinRel( energy.distributions()[9].pdf().energies()[63] ) );
+  CHECK_THAT( 1.27495e+7, WithinRel( energy.distributions()[9].pdf().energies()[64] ) );
+  CHECK_THAT( 0.         / normalisation09, WithinRel( energy.distributions()[9].pdf().values()[0] ) );
+  CHECK_THAT( 4.1818e-8  / normalisation09, WithinRel( energy.distributions()[9].pdf().values()[1] ) );
+  CHECK_THAT( 7.9595e-11 / normalisation09, WithinRel( energy.distributions()[9].pdf().values()[63] ) );
+  CHECK_THAT( 0.         / normalisation09, WithinRel( energy.distributions()[9].pdf().values()[64] ) );
+  CHECK(  3 == energy.distributions()[0].cdf().energies().size() );
+  CHECK(  3 == energy.distributions()[0].cdf().values().size() );
+  CHECK(  5 == energy.distributions()[1].cdf().energies().size() );
+  CHECK(  5 == energy.distributions()[1].cdf().values().size() );
+  CHECK( 55 == energy.distributions()[8].cdf().energies().size() );
+  CHECK( 55 == energy.distributions()[8].cdf().values().size() );
+  CHECK( 65 == energy.distributions()[9].cdf().energies().size() );
+  CHECK( 65 == energy.distributions()[9].cdf().values().size() );
+  CHECK_THAT( 0.        , WithinRel( energy.distributions()[0].cdf().energies()[0] ) );
+  CHECK_THAT( 2e+5      , WithinRel( energy.distributions()[0].cdf().energies()[1] ) );
+  CHECK_THAT( 4e+5      , WithinRel( energy.distributions()[0].cdf().energies()[2] ) );
+  CHECK_THAT( 0.               / normalisation00, WithinRel( energy.distributions()[0].cdf().values()[0] ) );
+  CHECK_THAT( 0.5              / normalisation00, WithinRel( energy.distributions()[0].cdf().values()[1] ) );
+  CHECK_THAT( 1.               / normalisation00, WithinRel( energy.distributions()[0].cdf().values()[2] ) );
+  CHECK_THAT( 0.        , WithinRel( energy.distributions()[1].cdf().energies()[0] ) );
+  CHECK_THAT( 2e+5      , WithinRel( energy.distributions()[1].cdf().energies()[1] ) );
+  CHECK_THAT( 6e+5      , WithinRel( energy.distributions()[1].cdf().energies()[3] ) );
+  CHECK_THAT( 8e+5      , WithinRel( energy.distributions()[1].cdf().energies()[4] ) );
+  CHECK_THAT( 0.               / normalisation01, WithinRel( energy.distributions()[1].cdf().values()[0] ) );
+  CHECK_THAT( 0.33698          / normalisation01, WithinRel( energy.distributions()[1].cdf().values()[1] ) );
+  CHECK_THAT( 0.9911779        / normalisation01, WithinRel( energy.distributions()[1].cdf().values()[3] ) );
+  CHECK_THAT( 0.9999958        / normalisation01, WithinRel( energy.distributions()[1].cdf().values()[4] ) );
+  CHECK_THAT( 0.        , WithinRel( energy.distributions()[8].cdf().energies()[0] ) );
+  CHECK_THAT( 2e+5      , WithinRel( energy.distributions()[8].cdf().energies()[1] ) );
+  CHECK_THAT( 1.06e+7   , WithinRel( energy.distributions()[8].cdf().energies()[53] ) );
+  CHECK_THAT( 1.07495e+7, WithinRel( energy.distributions()[8].cdf().energies()[54] ) );
+  CHECK_THAT( 0.               / normalisation08, WithinRel( energy.distributions()[8].cdf().values()[0] ) );
+  CHECK_THAT( 0.005522         / normalisation08, WithinRel( energy.distributions()[8].cdf().values()[1] ) );
+  CHECK_THAT( 0.9999917825     / normalisation08, WithinRel( energy.distributions()[8].cdf().values()[53] ) );
+  CHECK_THAT( 0.99999764476875 / normalisation08, WithinRel( energy.distributions()[8].cdf().values()[54] ) );
+  CHECK_THAT( 0.        , WithinRel( energy.distributions()[9].cdf().energies()[0] ) );
+  CHECK_THAT( 2e+5      , WithinRel( energy.distributions()[9].cdf().energies()[1] ) );
+  CHECK_THAT( 1.26e+7   , WithinRel( energy.distributions()[9].cdf().energies()[63] ) );
+  CHECK_THAT( 1.27495e+7, WithinRel( energy.distributions()[9].cdf().energies()[64] ) );
+  CHECK_THAT( 0.               / normalisation09, WithinRel( energy.distributions()[9].cdf().values()[0] ) );
+  CHECK_THAT( 0.0041818        / normalisation09, WithinRel( energy.distributions()[9].cdf().values()[1] ) );
+  CHECK_THAT( 0.9999922615     / normalisation09, WithinRel( energy.distributions()[9].cdf().values()[63] ) );
+  CHECK_THAT( 0.99999821122625 / normalisation09, WithinRel( energy.distributions()[9].cdf().values()[64] ) );
+  CHECK( 9 == energy.boundaries()[0] );
+  CHECK( InterpolationType::LinearLinear == energy.interpolants()[0] );
+}
 
 void verifyElectronlargeAngleElasticElectronProduct( const ReactionProduct& chunk,
                                                      bool normalise ) {

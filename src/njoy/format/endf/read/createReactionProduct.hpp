@@ -17,6 +17,7 @@
 #include "njoy/format/endf/read/createTabulatedFormFactor.hpp"
 #include "njoy/format/endf/read/createTabulatedScatteringFunction.hpp"
 #include "njoy/format/endf/read/createAngularDistributions.hpp"
+#include "njoy/format/endf/read/createEnergyDistributions.hpp"
 #include "ENDFtk/Material.hpp"
 #include "ENDFtk/tree/Material.hpp"
 
@@ -43,15 +44,17 @@ namespace read {
                          bool normalise,
                          bool curate ) {
 
-    // should only be used for neutrons
-    if ( reaction.particles()->size() > 1 ) {
+    // check for a single particle type
+    if ( reaction.particles().has_value() && reaction.particles()->size() > 1 ) {
 
-      Log::error( "An MF4 section cannot be used for a reaction that emits more than one particle type" );
-      throw std::exception();
+      Log::warning( "An MF4 section should not be used for a reaction that emits more than one particle type" );
+      Log::info( "Data will be assigned to the lightest non-photon secondary particle" );
     }
 
     // get the particle id and check for neutrons
-    dryad::id::ParticleID id = reaction.particles()->begin()->first;
+    dryad::id::ParticleID id = reaction.particles().has_value()
+                               ? reaction.particles()->begin()->first
+                               : dryad::id::ParticleID::neutron();
     Log::info( "Reading reaction product data for \'{}\'", id.symbol() );
     if ( id != dryad::id::ParticleID::neutron() ) {
 
@@ -67,24 +70,54 @@ namespace read {
     return dryad::ReactionProduct( std::move( id ), std::move( multiplicity ), std::move( distribution ) );
   }
 
-//  /**
-//   *  @brief Create a ReactionProduct from a parsed ENDF MF4 and MF5 section
-//   *
-//   *  @param[in] reaction    the reaction identifier
-//   *  @param[in] section     the MF4 section
-//   *  @param[in] normalise   the flag to indicate whether or not the distributions
-//   *                         need to be normalised
-//   *  @param[in] curate      the flag to indicate whether or not tabulated data
-//   *                         need to be curated
-//   */
-//  inline dryad::ReactionProduct
-//  createReactionProduct( const dryad::id::ReactionID& reaction,
-//                         const ENDFtk::section::Type< 4 >& section4,
-//                         const ENDFtk::section::Type< 5 >& section5,
-//                         bool normalise,
-//                         bool curate ) {
-//
-//  }
+  /**
+   *  @brief Create a ReactionProduct from a parsed ENDF MF4 and MF5 section
+   *
+   *  @param[in] reaction    the reaction identifier
+   *  @param[in] section4    the MF4 section
+   *  @param[in] section5    the MF5 section
+   *  @param[in] normalise   the flag to indicate whether or not the distributions
+   *                         need to be normalised
+   *  @param[in] curate      the flag to indicate whether or not tabulated data
+   *                         need to be curated
+   */
+  inline dryad::ReactionProduct
+  createReactionProduct( const dryad::id::ReactionID& reaction,
+                         const ENDFtk::section::Type< 4 >& section4,
+                         const ENDFtk::section::Type< 5 >& section5,
+                         bool normalise,
+                         bool curate ) {
+
+    //! @todo handle fission multiplicity
+
+    // check for a single particle type
+    if ( reaction.particles().has_value() && reaction.particles()->size() > 1 ) {
+
+      Log::warning( "MF4 and MF5 sections should not be used for a reaction that emits more than one particle type" );
+      Log::info( "Data will be assigned to the lightest non-photon secondary particle" );
+    }
+
+    // get the particle id and check for neutrons
+    dryad::id::ParticleID id = reaction.particles().has_value()
+                               ? reaction.particles()->begin()->first
+                               : dryad::id::ParticleID::neutron();
+    Log::info( "Reading reaction product data for \'{}\'", id.symbol() );
+    if ( id != dryad::id::ParticleID::neutron() ) {
+
+      Log::warning( "MF4 and MF5 sections should only be used for neutrons, but in this case we'll allow it." );
+    }
+
+    auto frame = createReferenceFrame( section4.referenceFrame() );
+    int multiplicity = reaction.particles().has_value()
+                       ? reaction.particles()->at( id )
+                       : 1;
+
+    auto distribution = dryad::UncorrelatedDistributionData(
+                          frame,
+                          createAngularDistributions( section4, normalise, curate ),
+                          createEnergyDistributions( section5, normalise, curate ) );
+    return dryad::ReactionProduct( std::move( id ), std::move( multiplicity ), std::move( distribution ) );
+  }
 
   /**
    *  @brief Create a ReactionProduct from a parsed ENDF MF6 reaction product

@@ -86,7 +86,25 @@ namespace read {
 
           if ( has_mf4 && has_mf5 ) {
 
-            Log::info( "Reading reaction product data from MF4 and MF5 is not implemented yet" );
+            auto section4 = material.section( 4, mt ).parse< 4 >();
+            auto section5 = material.section( 5, mt ).parse< 5 >();
+
+            //! @todo some temporary code to not throw when reading files
+            if ( section5.numberPartialDistributions() > 1 ) {
+
+              Log::info( "Reading reaction product data with partials distributions in MF5" );
+            }
+            else {
+
+              if ( section5.partialDistributions()[0].LAW() == 1 ) {
+
+                products.emplace_back( createReactionProduct( reaction, section4, section5, normalise, curate ) );
+              }
+              else {
+
+                Log::info( "Reading reaction product data from MF4 and MF5 is not implemented yet" );
+              }
+            }
           }
           else if ( has_mf4 ) {
 
