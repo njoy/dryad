@@ -662,14 +662,14 @@ namespace np236m1 {
     CHECK( std::nullopt == np234.distributionData() );
   }
 
-  void verifyFissionReaction( const Reaction& reaction ) {
+  void verifyFissionReaction( const Reaction& reaction, bool normalise ) {
 
     CHECK( id::ReactionID( "n,Np236_e2->fission" ) == reaction.identifier() );
     CHECK( 18 == reaction.identifier().reactionType().mt() );
     CHECK( ReactionCategory::Primary == reaction.category() );
     CHECK( false == reaction.isSummationReaction() );
     CHECK( true == reaction.isPrimaryReaction() );
-    CHECK( false == reaction.hasProducts() );
+    CHECK( true == reaction.hasProducts() );
 
     CHECK( std::nullopt == reaction.massDifferenceQValue() );
     CHECK( std::nullopt == reaction.reactionQValue() );
@@ -694,7 +694,131 @@ namespace np236m1 {
     CHECK_THAT( 70.55598, WithinRel( reaction.crossSection().values()[3] ) );
     CHECK_THAT( 2.549846, WithinRel( reaction.crossSection().values()[158] ) );
 
-    CHECK( 0 == reaction.numberProducts() );
+    CHECK( 1 == reaction.numberProducts() );
+    CHECK( 1 == reaction.numberProducts( id::ParticleID( "n" ) ) );
+
+    auto neutron = reaction.product( id::ParticleID( "n" ) );
+    CHECK( id::ParticleID( "n" ) == neutron.productIdentifier() );
+    CHECK( std::nullopt == neutron.parentIdentifier() );
+    CHECK( 0 == neutron.chainIndex() );
+    CHECK( false == neutron.hasAverageCosine() );
+    CHECK( false == neutron.hasAverageEnergy() );
+    CHECK( true == neutron.hasDistributionData() );
+    CHECK( true == std::holds_alternative< int >( neutron.multiplicity() ) );
+    auto multiplicity = std::get< int >( neutron.multiplicity() );
+    CHECK( 1 == multiplicity );
+    CHECK( std::nullopt == neutron.averageCosine() );
+    CHECK( std::nullopt == neutron.averageEnergy() );
+    CHECK( std::nullopt != neutron.distributionData() );
+    CHECK( true == std::holds_alternative< UncorrelatedDistributionData >( neutron.distributionData().value() ) );
+    auto data = std::get< UncorrelatedDistributionData >( neutron.distributionData().value() );
+    CHECK( DistributionDataType::Uncorrelated == data.type() );
+    CHECK( ReferenceFrame::Laboratory == data.frame() );
+    CHECK( true == std::holds_alternative< IsotropicAngularDistributions >( data.angle() ) );
+    CHECK( true == std::holds_alternative< TabulatedEnergyDistributions >( data.energy() ) );
+    auto energy = std::get< TabulatedEnergyDistributions >( data.energy() );
+
+    // the numbers in the tests given below are the values as found in the test
+    // file so they need to be normalised. the following values are the scaling
+    // factors that need to be applied (calculated by integrating the distributions
+    // in excel).
+    double normalisation00 = normalise ? 0.9999999111602671 : 1.;
+    double normalisation01 = normalise ? 1.0000001120022126 : 1.;
+    double normalisation29 = normalise ? 0.9999999312797058 : 1.;
+    double normalisation30 = normalise ? 0.9999999157389169 : 1.;
+
+    CHECK( 31 == energy.numberPoints() );
+    CHECK( 1 == energy.numberRegions() );
+    CHECK( 31 == energy.grid().size() );
+    CHECK( 31 == energy.distributions().size() );
+    CHECK( 1 == energy.boundaries().size() );
+    CHECK( 1 == energy.interpolants().size() );
+    CHECK_THAT( 1e-5  , WithinRel( energy.grid()[0] ) );
+    CHECK_THAT( 1e+5  , WithinRel( energy.grid()[1] ) );
+    CHECK_THAT( 1.9e+7, WithinRel( energy.grid()[29] ) );
+    CHECK_THAT( 2e+7  , WithinRel( energy.grid()[30] ) );
+    CHECK( 352 == energy.distributions()[0].pdf().energies().size() );
+    CHECK( 352 == energy.distributions()[0].pdf().values().size() );
+    CHECK( 352 == energy.distributions()[1].pdf().energies().size() );
+    CHECK( 352 == energy.distributions()[1].pdf().values().size() );
+    CHECK( 362 == energy.distributions()[29].pdf().energies().size() );
+    CHECK( 362 == energy.distributions()[29].pdf().values().size() );
+    CHECK( 450 == energy.distributions()[30].pdf().energies().size() );
+    CHECK( 450 == energy.distributions()[30].pdf().values().size() );
+    CHECK_THAT( 0.      , WithinRel( energy.distributions()[0].pdf().energies()[0] ) );
+    CHECK_THAT( 1e-5    , WithinRel( energy.distributions()[0].pdf().energies()[1] ) );
+    CHECK_THAT( 2e+7    , WithinRel( energy.distributions()[0].pdf().energies()[350] ) );
+    CHECK_THAT( 2.02e+7 , WithinRel( energy.distributions()[0].pdf().energies()[351] ) );
+    CHECK_THAT( 0.          / normalisation00, WithinRel( energy.distributions()[0].pdf().values()[0] ) );
+    CHECK_THAT( 2.14684e-12 / normalisation00, WithinRel( energy.distributions()[0].pdf().values()[1] ) );
+    CHECK_THAT( 1.00436e-12 / normalisation00, WithinRel( energy.distributions()[0].pdf().values()[350] ) );
+    CHECK_THAT( 0.          / normalisation00, WithinRel( energy.distributions()[0].pdf().values()[351] ) );
+    CHECK_THAT( 0.      , WithinRel( energy.distributions()[1].pdf().energies()[0] ) );
+    CHECK_THAT( 1e-5    , WithinRel( energy.distributions()[1].pdf().energies()[1] ) );
+    CHECK_THAT( 2e+7    , WithinRel( energy.distributions()[1].pdf().energies()[350] ) );
+    CHECK_THAT( 2.02e+7 , WithinRel( energy.distributions()[1].pdf().energies()[351] ) );
+    CHECK_THAT( 0.          / normalisation01, WithinRel( energy.distributions()[1].pdf().values()[0] ) );
+    CHECK_THAT( 2.14349e-12 / normalisation01, WithinRel( energy.distributions()[1].pdf().values()[1] ) );
+    CHECK_THAT( 1.02439e-12 / normalisation01, WithinRel( energy.distributions()[1].pdf().values()[350] ) );
+    CHECK_THAT( 0.          / normalisation01, WithinRel( energy.distributions()[1].pdf().values()[351] ) );
+    CHECK_THAT( 0.      , WithinRel( energy.distributions()[29].pdf().energies()[0] ) );
+    CHECK_THAT( 1e-5    , WithinRel( energy.distributions()[29].pdf().energies()[1] ) );
+    CHECK_THAT( 1.995e+7, WithinRel( energy.distributions()[29].pdf().energies()[360] ) );
+    CHECK_THAT( 2.015e+7, WithinRel( energy.distributions()[29].pdf().energies()[361] ) );
+    CHECK_THAT( 0.          / normalisation29, WithinRel( energy.distributions()[29].pdf().values()[0] ) );
+    CHECK_THAT( 1.58928e-12 / normalisation29, WithinRel( energy.distributions()[29].pdf().values()[1] ) );
+    CHECK_THAT( 9.0235e-12  / normalisation29, WithinRel( energy.distributions()[29].pdf().values()[360] ) );
+    CHECK_THAT( 0.          / normalisation29, WithinRel( energy.distributions()[29].pdf().values()[361] ) );
+    CHECK_THAT( 0.      , WithinRel( energy.distributions()[30].pdf().energies()[0] ) );
+    CHECK_THAT( 1e-5    , WithinRel( energy.distributions()[30].pdf().energies()[1] ) );
+    CHECK_THAT( 2e+7    , WithinRel( energy.distributions()[30].pdf().energies()[448] ) );
+    CHECK_THAT( 2.02e+7 , WithinRel( energy.distributions()[30].pdf().energies()[449] ) );
+    CHECK_THAT( 0.          / normalisation30, WithinRel( energy.distributions()[30].pdf().values()[0] ) );
+    CHECK_THAT( 1.5778e-12  / normalisation30, WithinRel( energy.distributions()[30].pdf().values()[1] ) );
+    CHECK_THAT( 9.51749e-12 / normalisation30, WithinRel( energy.distributions()[30].pdf().values()[448] ) );
+    CHECK_THAT( 0.          / normalisation30, WithinRel( energy.distributions()[30].pdf().values()[449] ) );
+    CHECK( 352 == energy.distributions()[0].cdf().energies().size() );
+    CHECK( 352 == energy.distributions()[0].cdf().values().size() );
+    CHECK( 352 == energy.distributions()[1].cdf().energies().size() );
+    CHECK( 352 == energy.distributions()[1].cdf().values().size() );
+    CHECK( 362 == energy.distributions()[29].cdf().energies().size() );
+    CHECK( 362 == energy.distributions()[29].cdf().values().size() );
+    CHECK( 450 == energy.distributions()[30].cdf().energies().size() );
+    CHECK( 450 == energy.distributions()[30].cdf().values().size() );
+    CHECK_THAT( 0.      , WithinRel( energy.distributions()[0].cdf().energies()[0] ) );
+    CHECK_THAT( 1e-5    , WithinRel( energy.distributions()[0].cdf().energies()[1] ) );
+    CHECK_THAT( 2e+7    , WithinRel( energy.distributions()[0].cdf().energies()[350] ) );
+    CHECK_THAT( 2.02e+7 , WithinRel( energy.distributions()[0].cdf().energies()[351] ) );
+    CHECK_THAT( 0.                 / normalisation00, WithinRel( energy.distributions()[0].cdf().values()[0] ) );
+    CHECK_THAT( 1.07342e-17        / normalisation00, WithinRel( energy.distributions()[0].cdf().values()[1] ) );
+    CHECK_THAT( 0.9999998107242671 / normalisation00, WithinRel( energy.distributions()[0].cdf().values()[350] ) );
+    CHECK_THAT( 0.9999999111602671 / normalisation00, WithinRel( energy.distributions()[0].cdf().values()[351] ) );
+    CHECK_THAT( 0.      , WithinRel( energy.distributions()[1].cdf().energies()[0] ) );
+    CHECK_THAT( 1e-5    , WithinRel( energy.distributions()[1].cdf().energies()[1] ) );
+    CHECK_THAT( 2e+7    , WithinRel( energy.distributions()[1].cdf().energies()[350] ) );
+    CHECK_THAT( 2.02e+7 , WithinRel( energy.distributions()[1].cdf().energies()[351] ) );
+    CHECK_THAT( 0.                 / normalisation01, WithinRel( energy.distributions()[1].cdf().values()[0] ) );
+    CHECK_THAT( 1.071745e-17       / normalisation01, WithinRel( energy.distributions()[1].cdf().values()[1] ) );
+    CHECK_THAT( 1.0000000095632127 / normalisation01, WithinRel( energy.distributions()[1].cdf().values()[350] ) );
+    CHECK_THAT( 1.0000001120022126 / normalisation01, WithinRel( energy.distributions()[1].cdf().values()[351] ) );
+    CHECK_THAT( 0.      , WithinRel( energy.distributions()[29].cdf().energies()[0] ) );
+    CHECK_THAT( 1e-5    , WithinRel( energy.distributions()[29].cdf().energies()[1] ) );
+    CHECK_THAT( 1.995e+7, WithinRel( energy.distributions()[29].cdf().energies()[360] ) );
+    CHECK_THAT( 2.015e+7, WithinRel( energy.distributions()[29].cdf().energies()[361] ) );
+    CHECK_THAT( 0.                 / normalisation29, WithinRel( energy.distributions()[29].cdf().values()[0] ) );
+    CHECK_THAT( 7.9464e-18         / normalisation29, WithinRel( energy.distributions()[29].cdf().values()[1] ) );
+    CHECK_THAT( 0.9999990289297057 / normalisation29, WithinRel( energy.distributions()[29].cdf().values()[360] ) );
+    CHECK_THAT( 0.9999999312797058 / normalisation29, WithinRel( energy.distributions()[29].cdf().values()[361] ) );
+    CHECK_THAT( 0.      , WithinRel( energy.distributions()[30].cdf().energies()[0] ) );
+    CHECK_THAT( 1e-5    , WithinRel( energy.distributions()[30].cdf().energies()[1] ) );
+    CHECK_THAT( 2e+7    , WithinRel( energy.distributions()[30].cdf().energies()[448] ) );
+    CHECK_THAT( 2.02e+7 , WithinRel( energy.distributions()[30].cdf().energies()[449] ) );
+    CHECK_THAT( 0.                 / normalisation30, WithinRel( energy.distributions()[30].cdf().values()[0] ) );
+    CHECK_THAT( 7.889e-18          / normalisation30, WithinRel( energy.distributions()[30].cdf().values()[1] ) );
+    CHECK_THAT( 0.9999989639899168 / normalisation30, WithinRel( energy.distributions()[30].cdf().values()[448] ) );
+    CHECK_THAT( 0.9999999157389169 / normalisation30, WithinRel( energy.distributions()[30].cdf().values()[449] ) );
+    CHECK( 30 == energy.boundaries()[0] );
+    CHECK( InterpolationType::LinearLinear == energy.interpolants()[0] );
   }
 
   void verifyN4NReaction( const Reaction& reaction ) {
@@ -1671,7 +1795,7 @@ namespace np236m1 {
     CHECK( std::nullopt == np237.distributionData() );
   }
 
-  void verifyNp236m1( const ProjectileTarget& Np236m1, bool /* normalise */ ) {
+  void verifyNp236m1( const ProjectileTarget& Np236m1, bool normalise ) {
 
     verifyDocumentation( Np236m1.documentation() );
 
@@ -1718,7 +1842,7 @@ namespace np236m1 {
     verifyN3NReaction( n3n );
 
     auto fission = Np236m1.reactions()[4];
-    verifyFissionReaction( fission );
+    verifyFissionReaction( fission, normalise );
 
     auto n4n = Np236m1.reactions()[5];
     verifyN4NReaction( n4n );
@@ -1763,7 +1887,7 @@ namespace np236m1 {
     verifyN3NReaction( n3n );
 
     fission = Np236m1.reaction( id::ReactionID( "n,Np236_e2->fission" ) );
-    verifyFissionReaction( fission );
+    verifyFissionReaction( fission, normalise );
 
     n4n = Np236m1.reaction( id::ReactionID( "n,Np236_e2->4n,Np233[all]" ) );
     verifyN4NReaction( n4n );

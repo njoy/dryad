@@ -276,6 +276,7 @@ add_cpp_test( format.endf.read.createTabulatedAverageEnergy                     
 add_cpp_test( format.endf.read.createTabulatedFormFactor                                     format/endf/read/createTabulatedFormFactor.test.cpp )
 add_cpp_test( format.endf.read.createTabulatedScatteringFunction                             format/endf/read/createTabulatedScatteringFunction.test.cpp )
 add_cpp_test( format.endf.read.createAngularDistributions                                    format/endf/read/createAngularDistributions.test.cpp )
+add_cpp_test( format.endf.read.createEnergyDistributions                                     format/endf/read/createEnergyDistributions.test.cpp )
 add_cpp_test( format.endf.read.createReactionProduct                                         format/endf/read/createReactionProduct.test.cpp )
 add_cpp_test( format.endf.read.createReactionProducts                                        format/endf/read/createReactionProducts.test.cpp )
 add_cpp_test( format.endf.read.createReaction                                                format/endf/read/createReaction.test.cpp )
