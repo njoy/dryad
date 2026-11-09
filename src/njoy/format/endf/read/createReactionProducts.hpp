@@ -92,7 +92,7 @@ namespace read {
             //! @todo some temporary code to not throw when reading files
             if ( section5.numberPartialDistributions() > 1 ) {
 
-              Log::info( "Reading reaction product data with partials distributions in MF5" );
+              Log::info( "Reading reaction product data with partial distributions in MF5 is not implemented yet" );
             }
             else {
 

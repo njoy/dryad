@@ -16,7 +16,7 @@ namespace endf {
 namespace read {
 
   /**
-   *  @brief Create a angular distribution data from a parsed ENDF MF4 section
+   *  @brief Create energy distribution data from a parsed ENDF MF4 section
    *
    *  @param[in] section     the MF4 section
    *  @param[in] normalise   the flag to indicate whether or not the distributions
@@ -42,13 +42,13 @@ namespace read {
       },
       [] ( const auto& distributions ) -> EnergyDistributions {
 
-        throw std::runtime_error( "unreachable code" );
+        throw std::runtime_error( "temporary, but should not be able to get here" );
       }
     };
 
     if ( section.numberPartialDistributions() > 1 ) {
 
-      throw std::runtime_error( "unreachable code" );
+        throw std::runtime_error( "temporary, but should not be able to get here" );
     }
     else {
 

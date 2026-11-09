@@ -9,7 +9,6 @@
 #include "njoy/format/endf/read/createLegendreAngularDistributions.hpp"
 #include "njoy/format/endf/read/createTabulatedAngularDistributions.hpp"
 #include "njoy/format/endf/read/createMixedAngularDistributions.hpp"
-#include "njoy/format/endf/read/createTabulatedEnergyDistributions.hpp"
 #include "tools/overload.hpp"
 #include "ENDFtk/section/4.hpp"
 
@@ -19,7 +18,7 @@ namespace endf {
 namespace read {
 
   /**
-   *  @brief Create a angular distribution data from a parsed ENDF MF4 section
+   *  @brief Create angular distribution data from a parsed ENDF MF4 section
    *
    *  @param[in] section     the MF4 section
    *  @param[in] normalise   the flag to indicate whether or not the distributions

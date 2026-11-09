@@ -62,7 +62,9 @@ namespace read {
     }
 
     auto frame = createReferenceFrame( section.referenceFrame() );
-    int multiplicity = reaction.particles()->at( id );
+    int multiplicity = reaction.particles().has_value()
+                       ? reaction.particles()->at( id )
+                       : 1;
 
     auto distribution = dryad::TwoBodyDistributionData(
                           frame,
