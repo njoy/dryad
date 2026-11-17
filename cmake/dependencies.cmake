@@ -14,27 +14,27 @@ shacl_FetchContent_Declare( eigen
 
 shacl_FetchContent_Declare( tools
     GIT_REPOSITORY  ../../njoy/tools
-    GIT_TAG         0d089ea2fa077df0e0808d312835279666291b3e  # develop - NOT A RELEASED VERSION - CHANGE ME!
+    GIT_TAG         d0902dcabd675d60be2c86a48f32a12488e33dba  # tag: v0.4.5
     )
 
 shacl_FetchContent_Declare( scion
     GIT_REPOSITORY  ../../njoy/scion
-    GIT_TAG         2e08284b675046d0a9799ff126fa8024a30b4517  # develop - NOT A RELEASED VERSION - CHANGE ME!
+    GIT_TAG         bc884477b817c1e5280b2252fc5705e7d6628a84  # develop - NOT A RELEASED VERSION - CHANGE ME!
     )
 
 shacl_FetchContent_Declare( ACEtk
     GIT_REPOSITORY  ../../njoy/ACEtk
-    GIT_TAG         1fc23aa9b40aed6858c0b6d329d02b4cea7a35c8  # develop - NOT A RELEASED VERSION - CHANGE ME!
+    GIT_TAG         e2c11a21b84bb8e5fe6f99be9fb448e1dc128826  # tag: v1.1.0
     )
 
 shacl_FetchContent_Declare( ENDFtk
     GIT_REPOSITORY  ../../njoy/ENDFtk
-    GIT_TAG         5287d0e29c745fe8cd9bd5fcd2a1d29be3b34a25  # develop - NOT A RELEASED VERSION - CHANGE ME!
+    GIT_TAG         c06861f3713553b01f8a2cfc6722d4f3d4710804  # tag: v1.3.0
     )
 
 shacl_FetchContent_Declare( NDItk
     GIT_REPOSITORY  ../../njoy/NDItk
-    GIT_TAG         a7e663e9a592051446b65b1b5ce85a7c975d98e2  # develop - NOT A RELEASED VERSION - CHANGE ME!
+    GIT_TAG         d5ee3c82d01b8d76809e5c884a6ed9794def9850  # develop - NOT A RELEASED VERSION - CHANGE ME!
     )
 
 #######################################################################
