@@ -27,6 +27,9 @@ message( STATUS "Adding njoy Python unit testing" )
 
 add_python_test( matrix                                                Test_matrix.py )
 
+add_python_test( dryad.weight.ConstantWeightFunction                   dryad/weight/Test_ConstantWeightFunction.py )
+add_python_test( dryad.weight.MeanWeightFunction                       dryad/weight/Test_MeanWeightFunction.py )
+
 add_python_test( dryad.id.EnergyGroup                                  dryad/id/Test_EnergyGroup.py )
 add_python_test( dryad.id.ElectronSubshellID                           dryad/id/Test_ElectronSubshellID.py )
 add_python_test( dryad.id.ElementID                                    dryad/id/Test_ElementID.py )

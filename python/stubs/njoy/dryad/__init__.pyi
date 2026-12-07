@@ -10,7 +10,8 @@ from . import external
 from . import id
 from . import resonances
 from . import thermal
-__all__: list[str] = ['AtomicRelaxation', 'CoherentDistributionData', 'DistributionDataType', 'Documentation', 'IncoherentDistributionData', 'InteractionType', 'InterpolationType', 'IsotropicAngularDistributionFunction', 'IsotropicAngularDistributions', 'LegendreAngularDistribution', 'LegendreAngularDistributionFunction', 'LegendreAngularDistributions', 'MixedAngularDistribution', 'MixedAngularDistributions', 'MultiEnergyDistributions', 'MultigroupAverageCosine', 'MultigroupAverageEnergy', 'MultigroupCrossSection', 'MultigroupMultiplicity', 'MultigroupProjectileTarget', 'MultigroupReaction', 'MultigroupReactionProduct', 'Particle', 'ParticleDatabase', 'PolynomialMultiplicity', 'ProjectileTarget', 'Reaction', 'ReactionCategory', 'ReactionProduct', 'ReferenceFrame', 'TabulatedAngularDistribution', 'TabulatedAngularDistributionFunction', 'TabulatedAngularDistributions', 'TabulatedAverageCosine', 'TabulatedAverageEnergy', 'TabulatedComptonProfile', 'TabulatedComptonProfileFunction', 'TabulatedCrossSection', 'TabulatedEnergyDistribution', 'TabulatedEnergyDistributionFunction', 'TabulatedEnergyDistributions', 'TabulatedFormFactor', 'TabulatedLegendreMoment', 'TabulatedMultiplicity', 'TabulatedScatteringFunction', 'ThermalScattering', 'TwoBodyDistributionData', 'UncorrelatedDistributionData', 'UniformAngularDistribution', 'UniformAngularDistributions', 'UniformDistributionType', 'UniformEnergyDistribution', 'UniformEnergyDistributions', 'atomic', 'covariance', 'external', 'id', 'resonances', 'thermal']
+from . import weight
+__all__: list[str] = ['AtomicRelaxation', 'CoherentDistributionData', 'DistributionDataType', 'Documentation', 'IncoherentDistributionData', 'InteractionType', 'InterpolationType', 'IsotropicAngularDistributionFunction', 'IsotropicAngularDistributions', 'LegendreAngularDistribution', 'LegendreAngularDistributionFunction', 'LegendreAngularDistributions', 'MixedAngularDistribution', 'MixedAngularDistributions', 'MultiEnergyDistributions', 'MultigroupAverageCosine', 'MultigroupAverageEnergy', 'MultigroupCrossSection', 'MultigroupMultiplicity', 'MultigroupProjectileTarget', 'MultigroupReaction', 'MultigroupReactionProduct', 'Particle', 'ParticleDatabase', 'PolynomialMultiplicity', 'ProjectileTarget', 'Reaction', 'ReactionCategory', 'ReactionProduct', 'ReferenceFrame', 'TabulatedAngularDistribution', 'TabulatedAngularDistributionFunction', 'TabulatedAngularDistributions', 'TabulatedAverageCosine', 'TabulatedAverageEnergy', 'TabulatedComptonProfile', 'TabulatedComptonProfileFunction', 'TabulatedCrossSection', 'TabulatedEnergyDistribution', 'TabulatedEnergyDistributionFunction', 'TabulatedEnergyDistributions', 'TabulatedFormFactor', 'TabulatedLegendreMoment', 'TabulatedMultiplicity', 'TabulatedScatteringFunction', 'ThermalScattering', 'TwoBodyDistributionData', 'UncorrelatedDistributionData', 'UniformAngularDistribution', 'UniformAngularDistributions', 'UniformDistributionType', 'UniformEnergyDistribution', 'UniformEnergyDistributions', 'atomic', 'covariance', 'external', 'id', 'resonances', 'thermal', 'weight']
 class AtomicRelaxation:
     """
     Atomic relaxation data for a given element
@@ -4210,6 +4211,23 @@ class TabulatedCrossSection:
         ----------
             tolerance : float, default 0.001
                 the linearisation tolerance
+        """
+    @typing.overload
+    def multigroup(self, weight: weight.ConstantWeightFunction, boundaries: list[float]) -> MultigroupCrossSection:
+        """
+        Return a multigroup cross section table
+        
+        Parameters
+        ----------
+            weight : ConstantWeightFunction, MeanWeightFunction
+                the weight function
+            boundaries : list of float
+                the group boundaries
+        """
+    @typing.overload
+    def multigroup(self, weight: weight.MeanWeightFunction, boundaries: list[float]) -> MultigroupCrossSection:
+        """
+        Return a multigroup cross section table
         """
     @property
     def boundaries(self) -> list[int]:

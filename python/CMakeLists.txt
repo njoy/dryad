@@ -9,6 +9,9 @@ if(njoy.python)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/format/gnds.python.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/format/gnds/StyleType.python.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/dryad.python.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/dryad/weight.python.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/dryad/weight/ConstantWeightFunction.python.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/dryad/weight/MeanWeightFunction.python.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/dryad/id.python.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/dryad/id/EnergyGroup.python.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/src/dryad/id/ElectronSubshellID.python.cpp

@@ -7,6 +7,7 @@
 // other includes
 #include "njoy/constants.hpp"
 #include "njoy/dryad/InterpolationType.hpp"
+#include "njoy/dryad/MultigroupCrossSection.hpp"
 #include "scion/math/InterpolationTable.hpp"
 
 namespace njoy {
@@ -149,6 +150,27 @@ namespace dryad {
       using Tolerance = njoy::scion::linearisation::ToleranceConvergence< double, double >;
       auto table = InterpolationTable::linearise( Tolerance( tolerance, constants::linearisation::threshold ) );
       return TabulatedCrossSection( std::move( table ) );
+    }
+
+    /**
+     *  @brief Return a multigroup cross section table
+     *
+     *  This currently gives only infinite dilute multigroup cross sections
+     *
+     *  @param[in] weight       the weight function
+     *  @param[in] boundaries   the group boundaries
+     */
+    template < typename WeightFunction >
+    MultigroupCrossSection multigroup( const WeightFunction& weight,
+                                       std::vector< double > boundaries ) const {
+
+      std::vector< double > integrals = InterpolationTable::integrate( weight, boundaries );
+      for ( std::size_t i = 0; i < integrals.size(); ++i ) {
+
+        integrals[i] /= weight.integral( boundaries[i], boundaries[i+1] );
+      }
+
+      return MultigroupCrossSection( std::move( boundaries ), std::move( integrals ) );
     }
 
     /**
