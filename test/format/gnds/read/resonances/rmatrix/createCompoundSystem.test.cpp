@@ -6020,7 +6020,7 @@ void verifyChunkHe4( const resonances::CompoundSystem& chunk ) {
 
   energies = table.energies();
   CHECK_THAT( -21916509, WithinRel( energies[0] ) );
-  CHECK_THAT(  35070343, WithinRel( energies[2] ) );
+  CHECK_THAT(  35070343, WithinRel( energies[1] ) );
 
   resonances = table.reducedWidthAmplitudes();
   CHECK_THAT( -1377.5313, WithinRel( resonances[0][0] ) );
