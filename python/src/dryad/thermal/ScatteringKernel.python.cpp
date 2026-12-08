@@ -226,6 +226,24 @@ void wrapScatteringKernel( python::module& module ) {
   )
   .def(
 
+    "angular_distribution_from_cosine",
+    &Component::angularDistributionFromCosine,
+    python::arg( "incident" ),
+    python::arg( "ratio" ),
+    python::arg( "tolerance" ) = njoy::constants::linearisation::tolerance,
+    std::string( "Return the incoherent inelastic scattering angular distribution for a\n"
+                 "given incident and outgoing energy\n\n"
+                 "Parameters\n"
+                 "----------\n"
+                 "    incident : float\n"
+                 "        the incident energy value\n"
+                 "    ratio : float\n"
+                 "        the atomic mass ratio of the target to the projectile"
+                 "    tolerance : float, default " + tolerance.str() + "\n"
+                 "        the linearisation tolerance" ).c_str()
+  )
+  .def(
+
     "energy_distribution",
     &Component::energyDistribution,
     python::arg( "incident" ),
@@ -244,8 +262,50 @@ void wrapScatteringKernel( python::module& module ) {
   )
   .def(
 
+    "energy_distribution_from_cosine",
+    &Component::energyDistributionFromCosine,
+    python::arg( "incident" ),
+    python::arg( "cosine" ),
+    python::arg( "ratio" ),
+    python::arg( "tolerance" ) = njoy::constants::linearisation::tolerance,
+    std::string( "Return the incoherent inelastic scattering energy distribution for a\n"
+                 "given incident energy\n\n"
+                 "Parameters\n"
+                 "----------\n"
+                 "    incident : float\n"
+                 "        the incident energy value\n"
+                 "    cosine : float\n"
+                 "        the cosine value\n"
+                 "    ratio : float\n"
+                 "        the atomic mass ratio of the target to the projectile"
+                 "    tolerance : float, default " + tolerance.str() + "\n"
+                 "        the linearisation tolerance" ).c_str()
+  )
+  .def(
+
     "cross_section_value",
     &Component::crossSectionValue,
+    python::arg( "incident" ),
+    python::arg( "xs" ),
+    python::arg( "ratio" ),
+    python::arg( "tolerance" ) = njoy::constants::linearisation::tolerance,
+    std::string( "Return the incoherent inelastic scattering cross section for a\n"
+                 "given incident energy\n\n"
+                 "Parameters\n"
+                 "----------\n"
+                 "    incident : float\n"
+                 "        the incident energy value\n"
+                 "    xs : float\n"
+                 "        the bound cross section value\n"
+                 "    ratio : float\n"
+                 "        the atomic mass ratio of the target to the projectile"
+                 "    tolerance : float, default " + tolerance.str() + "\n"
+                 "        the linearisation tolerance" ).c_str()
+  )
+  .def(
+
+    "cross_section_value_from_cosine",
+    &Component::crossSectionValueFromCosine,
     python::arg( "incident" ),
     python::arg( "xs" ),
     python::arg( "ratio" ),
