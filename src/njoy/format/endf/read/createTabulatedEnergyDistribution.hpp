@@ -10,6 +10,7 @@
 #include "njoy/format/createVector.hpp"
 #include "njoy/format/endf/read/createBoundaries.hpp"
 #include "njoy/format/endf/read/createInterpolants.hpp"
+#include "ENDFtk/section/5.hpp"
 #include "ENDFtk/section/6.hpp"
 #include "ENDFtk/section/26.hpp"
 
@@ -17,6 +18,36 @@ namespace njoy {
 namespace format {
 namespace endf {
 namespace read {
+
+  /**
+   *  @brief Create a TabulatedEnergyDistribution from a parsed ENDF MF5 LF = 1
+   *         OutgoingEnergyDistribution entry
+   *
+   *  @param[in] distribution   the parsed ENDF outgoing energy distribution
+   *  @param[in] normalise      the flag to indicate whether or not distributions
+   *                            need to be normalised
+   */
+  inline dryad::TabulatedEnergyDistribution
+  createTabulatedEnergyDistribution(
+    const ENDFtk::section::Type< 5 >::TabulatedSpectrum::OutgoingEnergyDistribution& distribution,
+    bool normalise ) {
+
+    try {
+
+      auto energies = createVector( distribution.outgoingEnergies() );
+      auto values = createVector( distribution.probabilities() );
+      auto boundaries = createBoundaries( distribution.boundaries() );
+      auto interpolants = createInterpolants( distribution.interpolants() );
+      return dryad::TabulatedEnergyDistribution( std::move( energies ), std::move( values ),
+                                                 std::move( boundaries ), std::move( interpolants ),
+                                                 normalise );
+    }
+    catch ( ... ) {
+
+      Log::info( "Error encountered while creating an energy distribution table" );
+      throw;
+    }
+  }
 
   /**
    *  @brief Create a TabulatedEnergyDistribution from a parsed ENDF MF6 LAW = 1

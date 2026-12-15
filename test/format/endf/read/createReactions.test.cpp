@@ -158,7 +158,7 @@ SCENARIO( "createReactions" ) {
         auto n3n = reactions1[3];
         neutron::np236m1::verifyN3NReaction( n3n );
         auto fission = reactions1[4];
-        neutron::np236m1::verifyFissionReaction( fission );
+        neutron::np236m1::verifyFissionReaction( fission, false );
         auto n4n = reactions1[5];
         neutron::np236m1::verifyN4NReaction( n4n );
         auto inelastic0 = reactions1[6];
@@ -190,7 +190,7 @@ SCENARIO( "createReactions" ) {
         n3n = reactions2[3];
         neutron::np236m1::verifyN3NReaction( n3n );
         fission = reactions2[4];
-        neutron::np236m1::verifyFissionReaction( fission );
+        neutron::np236m1::verifyFissionReaction( fission, true );
         n4n = reactions2[5];
         neutron::np236m1::verifyN4NReaction( n4n );
         inelastic0 = reactions2[6];
